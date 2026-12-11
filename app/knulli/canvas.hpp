@@ -13,6 +13,9 @@
 #include <unordered_map>
 #include <vector>
 
+struct SDL_Renderer;
+struct SDL_Texture;
+
 namespace lunaone::knulli
 {
 // A decoded picture: 0xAARRGGBB pixels, row after row, alpha not premultiplied.
@@ -87,10 +90,23 @@ class Fonts
     void Draw(Canvas& canvas, const std::string& line, float x, float top, float size, lunanx::ui::Font font,
               std::uint32_t argb, float opacity);
 
+    // One glyph of a laid-out line, for the GPU renderer: its coverage bitmap
+    // and where its top-left goes, in canvas pixels. `key` identifies the glyph
+    // (size and face included) so a renderer can cache one texture per glyph.
+    struct PlacedGlyph
+    {
+        std::uint64_t key = 0;
+        const std::uint8_t* alpha = nullptr;
+        int width = 0, height = 0, x = 0, y = 0;
+    };
+    std::vector<PlacedGlyph> LayOut(const std::string& line, float x, float top, float size,
+                                    lunanx::ui::Font font);
+
   private:
     struct Face;
     struct Glyph
     {
+        std::uint64_t key = 0;
         int width = 0, height = 0, left = 0, top = 0;
         float advance = 0;
         std::vector<std::uint8_t> alpha;
@@ -107,4 +123,20 @@ class Fonts
 // address, ideally at the size it is drawn, or none yet.
 void Render(Canvas& canvas, Fonts& fonts, const std::vector<lunanx::ui::Paint>& paints,
             const std::function<const Bitmap*(const std::string& address, int width, int height)>& image);
+
+// Draws the same paints on the GPU through SDL's renderer (OpenGL ES on the
+// handhelds), instead of rasterising them into a Canvas. Returns false when the
+// renderer cannot take it (no SDL_RenderGeometry), so the caller falls back to
+// the software Render above.
+bool RenderGpu(SDL_Renderer* renderer, Fonts& fonts, const std::vector<lunanx::ui::Paint>& paints,
+               const std::function<const Bitmap*(const std::string& address, int width, int height)>& image,
+               int width, int height);
+
+// Whether a texture for this address is cached, so the host can consider the
+// picture ready even after it has released the decoded one.
+bool HasTexture(const std::string& address);
+// The largest cached texture for the address (its size in *width, *height), or
+// null. The caller draws it scaled when it no longer has the decoded picture.
+SDL_Texture* AddressTexture(const std::string& address, int* width, int* height);
+
 } // namespace lunaone::knulli

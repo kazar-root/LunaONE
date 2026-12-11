@@ -1275,15 +1275,18 @@ void LibraryScene::Gamepad(const input::GamepadState* state, input::ControllerFa
                                                          {kRight, Move::Right}};
     for (const auto& [bit, move] : directions)
     {
+        // One step at once, then hold-to-repeat: 250 ms before it starts, then
+        // a step every 60 ms (was 420 ms / 110 ms, which crawled through a
+        // long list). Pure timing, no extra work per frame.
         if (pressed & bit)
         {
             repeat_move_ = static_cast<int>(bit);
-            repeat_at_ = now + 420ms;
+            repeat_at_ = now + 250ms;
             Navigate(move, InputDevice::Gamepad);
         }
         else if ((buttons & bit) && repeat_move_ == static_cast<int>(bit) && now >= repeat_at_)
         {
-            repeat_at_ = now + 110ms;
+            repeat_at_ = now + 60ms;
             Navigate(move, InputDevice::Gamepad);
         }
     }
@@ -1381,7 +1384,8 @@ void LibraryScene::SubmitSearch()
 std::vector<PlaybackChoice> LibraryScene::SettingsChoices(const PlaybackPreferences& preferences)
 {
     return PlaybackChoices(preferences, false, false, !host_.TouchScreen(), host_.TouchControls(), host_.KeyboardInGame(),
-                           true, host_.LowLatencyChoice(), host_.DeblockingChoice(), host_.MouseInGame());
+                           true, host_.LowLatencyChoice(), host_.DeblockingChoice(), host_.MouseInGame(),
+                           host_.GpuUiChoice(), host_.ArtworkCacheChoice());
 }
 
 // The settings screen, as on the Mac: categories on the left, the rows of the

@@ -18,6 +18,8 @@ ctest --preset linux
 
 The `LunaONE-V1.1-Linux-Alpine-arm64.tar.gz` archive targets Alpine 3.23 and uses musl. On Alpine, install `gtk+3.0 sdl2 ffmpeg-libs libcurl font-dejavu` before opening the app. Use the Linux preset to build against another distribution's libraries.
 
+For a Steam Deck or an Intel/AMD Linux PC, `LunaONE-V2.1-Linux-x86_64.AppImage` holds the same application and its libraries in one file. See [STEAMDECK.md](STEAMDECK.md).
+
 ## FreeBSD
 
 The FreeBSD client uses GTK 3 for the catalog, the shared WebRTC engine, FFmpeg for H.264 video, and SDL2 for audio and controllers. The release offers `LunaONE-V1.1-FreeBSD-amd64.tar.gz` and `LunaONE-V1.1-FreeBSD-aarch64.tar.gz` for FreeBSD 14.4, 14.5, 15.0 and 15.1. You can validate the first Amazon sign-in by scanning the QR code with a phone. Browse the catalog and launch games from LunaONE in your FreeBSD graphical session.
@@ -147,14 +149,14 @@ Full screen is borderless and keeps the display mode. On Windows the taskbar goe
 
 In **Settings › About**, select **Check for updates** or the version line. When GitHub has a newer release, the panel offers **Install version V…**. LunaONE then:
 
-1. picks this computer's file in the latest release (`-macOS-universal.zip`, `-Windows-x64.zip`, `-Windows-arm64.zip`, `-Linux-Alpine-arm64.tar.gz`, `-FreeBSD-amd64.tar.gz` or `-FreeBSD-aarch64.tar.gz`), only from `github.com/kazar-root/LunaONE/releases/download/`;
+1. picks this computer's file in the latest release (`-macOS-universal.zip`, `-Windows-x64.zip`, `-Windows-arm64.zip`, `-Linux-x86_64.AppImage`, `-Linux-Alpine-arm64.tar.gz`, `-FreeBSD-amd64.tar.gz` or `-FreeBSD-aarch64.tar.gz`), only from `github.com/kazar-root/LunaONE/releases/download/`;
 2. downloads it and checks its size and its SHA-256: the one GitHub computed when the file was uploaded, or else the release's `SHA256SUMS.txt`;
 3. unpacks it next to the installed copy, with `ditto` on macOS, `tar.exe` on Windows and `tar` on Linux and FreeBSD;
 4. replaces the installed files and quits, and the new version starts by itself.
 
 On macOS the app bundle moves aside and the new one takes its place; a helper waits for the old app to end, removes it and opens the new one. On Windows, a running program can be renamed but not overwritten: each file moves aside as `*.lunaone-old`, the new one is copied in, and the new version, started with `--after-update <pid>`, waits for the old one to end and deletes those files. Any failure puts the old files back. On Linux and FreeBSD each new file is copied beside the old one and renamed over it, then a helper starts the new version once the old one has ended.
 
-LunaONE needs write access to its folder (on macOS, to the app and to the folder that holds it). Otherwise, as for a copy run from a read-only disk, the panel only links to the GitHub releases. Linux builds made against glibc also link to GitHub, since the Linux release is built on Alpine (musl). Your sign-in and settings live in the data folder and stay as they are.
+LunaONE needs write access to its folder (on macOS, to the app and to the folder that holds it). Otherwise, as for a copy run from a read-only disk, the panel only links to the GitHub releases. The AppImage is a single file: the new one is written beside it, then renamed over it. Linux builds made from source against glibc link to GitHub, since the Linux releases are the AppImage and the Alpine archive (musl). Your sign-in and settings live in the data folder and stay as they are.
 
 ## LunaCore validation on 2026-11-19
 

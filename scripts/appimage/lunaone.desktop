@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=LunaONE
+GenericName=Cloud gaming client
+Comment=Play your Amazon Luna games
+Comment[fr]=Jouez à vos jeux Amazon Luna
+Exec=LunaONE
+Icon=lunaone
+Terminal=false
+Categories=Game;
+Keywords=Luna;cloud;gaming;streaming;

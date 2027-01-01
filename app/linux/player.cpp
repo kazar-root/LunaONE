@@ -1050,7 +1050,8 @@ void Play(GtkWindow* parent, const lunanx::luna::LunaClient& client, lunanx::lun
         lunanx::SavePlaybackPreferences(preferences);
         return FALSE;
     })), nullptr);
-    if (settings.fullscreen) gtk_window_fullscreen(GTK_WINDOW(window));
+    if (settings.fullscreen || GamingMode()) gtk_window_fullscreen(GTK_WINDOW(window));
+    const ScreenAwake awake;
     g_signal_connect(canvas, "draw", G_CALLBACK((+[](GtkWidget* widget, cairo_t* cr, gpointer data) -> gboolean {
         auto& player = *static_cast<Presentation*>(data);
         cairo_set_source_rgb(cr, 0, 0, 0);
@@ -1065,6 +1066,9 @@ void Play(GtkWindow* parent, const lunanx::luna::LunaClient& client, lunanx::lun
         auto surface = cairo_image_surface_create_for_data(frame->pixels.data(), CAIRO_FORMAT_RGB24,
                                                             frame->width, frame->height, frame->width * 4);
         cairo_set_source_surface(cr, surface, 0, 0);
+        // Cairo's own choice takes 7 times longer to reduce 1080p to the Steam
+        // Deck's 800 lines, too long for 60 pictures per second.
+        if (factor >= .5) cairo_pattern_set_filter(cairo_get_source(cr), CAIRO_FILTER_BILINEAR);
         cairo_paint(cr);
         cairo_surface_destroy(surface);
         cairo_restore(cr);

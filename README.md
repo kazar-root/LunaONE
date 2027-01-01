@@ -6,7 +6,7 @@
 
 <p align="center">
   <strong>Amazon Luna as a native app, on almost any device with an internet connection.</strong><br>
-  macOS · Windows · Linux · FreeBSD · iPhone &amp; iPad · Android · Google TV · PlayStation Portal · KNULLI handhelds
+  macOS · Windows · Linux · Steam Deck · FreeBSD · iPhone &amp; iPad · Android · Google TV · PlayStation Portal · KNULLI handhelds
 </p>
 
 <p align="center">
@@ -38,7 +38,8 @@ Play the way you like:
 | --- | --- |
 | Mac (Apple Silicon and Intel, macOS 13+) | `LunaONE-V2.1-macOS-universal.zip` |
 | Windows 10/11 | `LunaONE-V2.1-Windows-x64.zip` or `LunaONE-V2.1-Windows-arm64.zip` |
-| Linux (ARM64) | `LunaONE-V2.1-Linux-Alpine-arm64.tar.gz` |
+| **Steam Deck** and Linux PCs (Intel/AMD 64-bit) | `LunaONE-V2.1-Linux-x86_64.AppImage`, see [docs/STEAMDECK.md](docs/STEAMDECK.md) |
+| Linux (ARM64, Alpine) | `LunaONE-V2.1-Linux-Alpine-arm64.tar.gz` |
 | FreeBSD 14.4+ and 15 | `LunaONE-V2.1-FreeBSD-amd64.tar.gz` or `LunaONE-V2.1-FreeBSD-aarch64.tar.gz` |
 | Android 8+ phones and tablets, Google TV | `LunaONE-V2.1-GoogleDevices-Android-GoogleTV.apk` |
 | PlayStation Portal (Android edition for the Portal) | `LunaONE-V2.1-Android-PSPortal.apk`, see [docs/PLAYSTATION.md](docs/PLAYSTATION.md) |
@@ -59,6 +60,7 @@ The release page explains how to install each one. Once installed, **Settings �
 - **Quicker navigation with a controller.** A direction held repeats after 250 ms, then every 60 ms. On handhelds, a press on a still screen is answered at once, and the settings file is no longer read on every frame.
 - **Maximum quality mode** now lowers its bitrate request when the network delay keeps growing, instead of holding the ceiling.
 - **A PlayStation Portal edition.** `LunaONE-V2.1-Android-PSPortal.apk` is the Android app set up for the Portal's 8-inch 1080p screen and built-in controls: landscape only, PlayStation button names (✕ ○ □ △, L1/R1) from the first screen, no on-screen controller, and updates from its own file. It works on a PS Portal that can install Android apps (a Portal as sold cannot) and on any Android 8+ device. It has not been tried on a real Portal yet. There is no PS5 version. Details in [docs/PLAYSTATION.md](docs/PLAYSTATION.md).
+- **Steam Deck.** `LunaONE-V2.1-Linux-x86_64.AppImage` is one file to add to Steam, with nothing to install: full screen in Gaming Mode, the Deck's controls, touch screen and updates from LunaONE itself. It also runs on recent Linux PCs (Ubuntu 24.04, Debian 12 or newer). Requested by X-static. It has not been tried on a real Steam Deck yet. Details in [docs/STEAMDECK.md](docs/STEAMDECK.md).
 - **The app icons** keep the purple LunaONE logo on every system; inside the app, the night logo of V2.0 stays.
 
 Thank you to **Kronos256** for the idea of this update for Powkiddy handhelds.

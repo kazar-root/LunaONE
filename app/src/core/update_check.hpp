@@ -36,8 +36,8 @@ struct UpdateInfo
 UpdateInfo FindUpdate(std::string_view installed = InstalledVersion());
 // The end of this build's file name in a release ("-macOS-universal.zip"), or
 // empty where LunaONE cannot install a release itself: iPhone and iPad, whose
-// app must be signed again, and Linux builds made against glibc, since the
-// Linux release is built on Alpine (musl).
+// app must be signed again, and Linux builds made from source against glibc:
+// the Linux releases are the AppImage (x86_64) and the Alpine archive (musl).
 std::string_view UpdateAssetSuffix();
 // An Android edition with its own APK (the PlayStation Portal one) updates
 // from that file rather than the usual one. Called once, at start-up.

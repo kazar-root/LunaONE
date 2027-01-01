@@ -9,6 +9,7 @@
 #include <array>
 #include <charconv>
 #include <cstdio>
+#include <cstdlib>
 #include <memory>
 #include <optional>
 #include <sstream>
@@ -174,6 +175,10 @@ std::string_view UpdateAssetSuffix()
     return "-FreeBSD-amd64.tar.gz";
 #elif defined(__linux__) && !defined(__GLIBC__) && defined(__aarch64__)
     return "-Linux-Alpine-arm64.tar.gz";
+#elif defined(__linux__) && defined(__x86_64__)
+    // The AppImage (Steam Deck, PC), not a build made from source: its AppRun
+    // sets this variable.
+    return std::getenv("LUNAONE_APPIMAGE_ENV") ? "-Linux-x86_64.AppImage" : "";
 #else
     return {};
 #endif

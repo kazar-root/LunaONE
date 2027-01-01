@@ -3,10 +3,12 @@
 
 #include <gtk/gtk.h>
 
+#include <cstdlib>
+#include <cstring>
+
 #if defined(__FreeBSD__)
 #include <array>
 #include <climits>
-#include <cstring>
 #include <memory>
 #include <vector>
 
@@ -42,6 +44,67 @@ bool HasTouchScreen()
     auto* display = gdk_display_get_default();
     auto* seat = display ? gdk_display_get_default_seat(display) : nullptr;
     return seat && (gdk_seat_get_capabilities(seat) & GDK_SEAT_CAPABILITY_TOUCH) != 0;
+}
+
+bool GamingMode()
+{
+    const char* ui = std::getenv("SteamGamepadUI");
+    const char* desktop = std::getenv("XDG_CURRENT_DESKTOP");
+    return (ui && std::strcmp(ui, "1") == 0) || std::getenv("GAMESCOPE_WAYLAND_DISPLAY") ||
+           (desktop && std::strcmp(desktop, "gamescope") == 0);
+}
+
+bool OpenInBrowser(const std::string& address)
+{
+    // The names of the variables that AppRun set (scripts/appimage/AppRun).
+    auto** environment = g_get_environ();
+    if (const char* names = std::getenv("LUNAONE_APPIMAGE_ENV"))
+    {
+        auto** list = g_strsplit(names, " ", -1);
+        for (auto** name = list; *name; ++name)
+            if (**name) environment = g_environ_unsetenv(environment, *name);
+        g_strfreev(list);
+        environment = g_environ_unsetenv(environment, "LUNAONE_APPIMAGE_ENV");
+    }
+    std::string program = "xdg-open", url = address;
+    char* arguments[] = {program.data(), url.data(), nullptr};
+    const bool opened = g_spawn_async(nullptr, arguments, environment, G_SPAWN_SEARCH_PATH, nullptr, nullptr, nullptr,
+                                      nullptr);
+    g_strfreev(environment);
+    return opened;
+}
+
+namespace
+{
+// GNOME, KDE Plasma (the Deck's desktop), Xfce and others answer this service.
+GVariant* ScreenSaver(GDBusConnection* bus, const char* method, GVariant* arguments, const GVariantType* answer)
+{
+    return g_dbus_connection_call_sync(bus, "org.freedesktop.ScreenSaver", "/org/freedesktop/ScreenSaver",
+                                       "org.freedesktop.ScreenSaver", method, arguments, answer,
+                                       G_DBUS_CALL_FLAGS_NO_AUTO_START, 1000, nullptr, nullptr);
+}
+}
+
+// The desktop lets the screen sleep again when the connection that asked ends:
+// it stays open as long as this object.
+ScreenAwake::ScreenAwake()
+    : bus_(g_bus_get_sync(G_BUS_TYPE_SESSION, nullptr, nullptr))
+{
+    if (!bus_) return;
+    if (auto* answer = ScreenSaver(bus_, "Inhibit", g_variant_new("(ss)", "LunaONE", "Game in progress"),
+                                   G_VARIANT_TYPE("(u)")))
+    {
+        g_variant_get(answer, "(u)", &cookie_);
+        g_variant_unref(answer);
+    }
+}
+
+ScreenAwake::~ScreenAwake()
+{
+    if (!bus_) return;
+    if (cookie_)
+        if (auto* answer = ScreenSaver(bus_, "UnInhibit", g_variant_new("(u)", cookie_), nullptr)) g_variant_unref(answer);
+    g_object_unref(bus_);
 }
 
 #if defined(__FreeBSD__)

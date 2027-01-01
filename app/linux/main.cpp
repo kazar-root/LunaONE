@@ -18,12 +18,15 @@
 #include "ui/space_stars.hpp"
 
 #include <SDL.h>
+#include <glib-unix.h>
 #include <gtk/gtk.h>
 #include <pango/pangocairo.h>
 
 #include <algorithm>
 #include <condition_variable>
+#include <csignal>
 #include <cstdio>
+#include <cstdlib>
 #include <ctime>
 #include <deque>
 #include <filesystem>
@@ -34,6 +37,7 @@
 #include <mutex>
 #include <set>
 #include <thread>
+#include <utility>
 
 namespace
 {
@@ -182,8 +186,15 @@ class Desktop final : public lunanx::ui::SceneHost
         images_ = std::thread([this] { LoadImages(); });
         gtk_widget_show_all(window_);
         gtk_widget_grab_focus(area_);
-        if (lunanx::LoadPlaybackPreferences().fullscreen) gtk_window_fullscreen(GTK_WINDOW(window_));
+        // Steam's Gaming Mode has no windows: always the whole screen there.
+        if (lunaone::linux_desktop::GamingMode() || lunanx::LoadPlaybackPreferences().fullscreen)
+            gtk_window_fullscreen(GTK_WINDOW(window_));
         ReportDisplay();
+        for (const int signal : {SIGINT, SIGTERM, SIGHUP})
+            g_unix_signal_add(signal, +[](gpointer self) -> gboolean {
+                static_cast<Desktop*>(self)->Stop();
+                return G_SOURCE_CONTINUE;
+            }, this);
         scene_.Start();
         gtk_main();
     }
@@ -249,11 +260,14 @@ class Desktop final : public lunanx::ui::SceneHost
         if (controller_) SDL_GameControllerClose(controller_);
         controller_ = nullptr;
         SDL_QuitSubSystem(SDL_INIT_GAMECONTROLLER);
+        in_game_ = true;
         struct Reopen
         {
             Desktop* self;
             ~Reopen()
             {
+                self->in_game_ = false;
+                if (self->ending_) self->Post([desktop = self] { desktop->Quit(); });
                 self->OpenControllers();
                 gtk_widget_grab_focus(self->area_);
             }
@@ -279,6 +293,8 @@ class Desktop final : public lunanx::ui::SceneHost
 
     bool OpenUrl(const std::string& address) override
     {
+        // The AppImage starts the browser with the system's own environment.
+        if (std::getenv("LUNAONE_APPIMAGE_ENV")) return lunaone::linux_desktop::OpenInBrowser(address);
         return gtk_show_uri_on_window(GTK_WINDOW(window_), address.c_str(), GDK_CURRENT_TIME, nullptr);
     }
 
@@ -658,8 +674,19 @@ class Desktop final : public lunanx::ui::SceneHost
         return FALSE;
     }
 
+    // The system or Steam (« Exit game ») asks LunaONE to end: a game in
+    // progress first stops on Luna, as when its window closes.
+    void Stop()
+    {
+        if (std::exchange(ending_, true)) return;
+        if (in_game_) gtk_main_quit();
+        else Quit();
+    }
+
     void OpenControllers()
     {
+        // SDL would turn a request to end into an event that nobody reads.
+        SDL_SetHint(SDL_HINT_NO_SIGNAL_HANDLERS, "1");
         SDL_SetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS, "0");
         lunaone::desktop::SetControllerHints();
         if (SDL_InitSubSystem(SDL_INIT_GAMECONTROLLER) != 0) std::cerr << "SDL: " << SDL_GetError() << '\n';
@@ -749,6 +776,7 @@ class Desktop final : public lunanx::ui::SceneHost
     GtkWidget* area_ = nullptr;
     cairo_t* measure_ = nullptr;
     bool fullscreen_ = false;
+    bool in_game_ = false, ending_ = false;
     SDL_GameController* controller_ = nullptr;
     lunanx::input::ControllerFamily family_ = lunanx::input::ControllerFamily::Xbox;
     std::chrono::steady_clock::time_point next_clock_ {};

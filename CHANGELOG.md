@@ -4,6 +4,15 @@ The changes of each release. Versions before V2.1 are described in the README's 
 
 ## V2.1
 
+### Steam Deck and Linux PCs: an AppImage
+Requested by X-static in [issue #12](https://github.com/kazar-root/LunaONE/issues/12). See [docs/STEAMDECK.md](docs/STEAMDECK.md).
+- **`LunaONE-V2.1-Linux-x86_64.AppImage`** holds the GTK application and its libraries in one file, for SteamOS 3.5+, Ubuntu 24.04+, Debian 12+ and other recent distributions. `scripts/appimage/build.sh` builds it.
+- **Full screen in Gaming Mode**, in the library and in games, whatever the setting.
+- **Steam's « Exit game »** ends LunaONE, and the game on Luna with it. SDL kept the request (SIGTERM) to itself before.
+- **A faster picture** when the game is shown smaller than it is sent, as 1080p on the Deck's 800 lines: about 2.5 ms instead of 18 per picture (measured in a virtual machine). Also on FreeBSD.
+- **The screen stays on during a game** on Linux desktops, through `org.freedesktop.ScreenSaver`.
+- **Updates from Settings › About**: the new AppImage replaces the old one under the same name, so Steam's entry keeps working.
+
 ### Handhelds: the interface on the GPU
 These changes cover KNULLI, ROCKNIX and other aarch64 Linux handhelds.
 - **The library is drawn with SDL's renderer** (OpenGL ES) instead of the software rasteriser. This is `RenderGpu`, beside `Render`, in `app/knulli/canvas.cpp`, and both draw the same `Paint` list as every other platform.

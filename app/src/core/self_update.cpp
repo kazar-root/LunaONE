@@ -36,6 +36,8 @@
 #elif defined(__FreeBSD__)
 #include <sys/types.h>
 #include <sys/sysctl.h>
+#elif defined(__linux__)
+#include <cstdlib>
 #endif
 extern char** environ;
 #endif
@@ -289,7 +291,42 @@ void Replace(const fs::path& payload, const fs::path& folder, const fs::path&)
 }
 #endif
 
-// Starts the new version once this process has ended.
+#if defined(__linux__)
+// The AppImage LunaONE runs from (Steam Deck, PC): one file, which its runtime
+// names in APPIMAGE. Empty for a folder or a build from source: APPIMAGE may
+// then name the terminal it was started from, so AppRun's own variable counts.
+fs::path AppImage()
+{
+    if (!std::getenv("LUNAONE_APPIMAGE_ENV")) return {};
+    const char* image = std::getenv("APPIMAGE");
+    std::error_code error;
+    return image && *image && fs::is_regular_file(image, error) ? fs::path(image) : fs::path {};
+}
+
+// The new file is written beside the old one, then renamed over it. The
+// running version keeps the old file open until it ends.
+void ReplaceAppImage(const std::string& data, const fs::path& image)
+{
+    auto fresh = image;
+    fresh += ".lunaone-new";
+    std::error_code error;
+    {
+        std::ofstream file(fresh, std::ios::binary | std::ios::trunc);
+        file.write(data.data(), static_cast<std::streamsize>(data.size()));
+        file.close();
+        if (!file) error = std::make_error_code(std::errc::io_error);
+    }
+    if (!error) fs::permissions(fresh, fs::perms(0755), error);
+    if (!error) fs::rename(fresh, image, error);
+    if (!error) return;
+    std::error_code ignored;
+    fs::remove(fresh, ignored);
+    Fail();
+}
+#endif
+
+// Starts the new version, in the folder or the AppImage `target`, once this
+// process has ended and the folder `work`, if any, is removed.
 void Restart(const fs::path& target, const fs::path& work)
 {
 #if defined(_WIN32)
@@ -310,8 +347,11 @@ void Restart(const fs::path& target, const fs::path& work)
         "while kill -0 \"$1\" 2>/dev/null; do sleep 0.2; done; rm -rf \"$3\"; exec /usr/bin/open \"$2\"";
     const std::string program = target.string();
 #else
-    const std::string script = "while kill -0 \"$1\" 2>/dev/null; do sleep 0.2; done; rm -rf \"$3\"; exec \"$2\"";
-    const std::string program = (target / ProgramName).string();
+    // The AppImage's own variables (scripts/appimage/AppRun) point into the
+    // version that just ended.
+    const std::string script = "while kill -0 \"$1\" 2>/dev/null; do sleep 0.2; done; [ -z \"$3\" ] || rm -rf \"$3\"; "
+                               "unset $LUNAONE_APPIMAGE_ENV LUNAONE_APPIMAGE_ENV; exec \"$2\"";
+    const std::string program = (fs::is_directory(target) ? target / ProgramName : target).string();
 #endif
     std::vector<std::string> arguments {"/bin/sh", "-c", script, "lunaone-update", std::to_string(getpid()), program,
                                         work.string()};
@@ -337,6 +377,9 @@ bool CanInstallUpdate(const UpdateInfo& update)
 {
 #if LUNAONE_SELF_UPDATE
     if (!update.Downloadable()) return false;
+#if defined(__linux__)
+    if (const auto image = AppImage(); !image.empty()) return Writable(image) && Writable(image.parent_path());
+#endif
     const auto target = InstallTarget();
     if (target.empty()) return false;
 #if defined(__APPLE__)
@@ -357,6 +400,14 @@ void InstallUpdate(const UpdateInfo& update)
 #if LUNAONE_SELF_UPDATE
     if (!CanInstallUpdate(update)) Fail();
     const auto data = DownloadUpdate(update);
+#if defined(__linux__)
+    if (const auto image = AppImage(); !image.empty())
+    {
+        ReplaceAppImage(data, image);
+        Restart(image, {});
+        return;
+    }
+#endif
     const auto target = InstallTarget();
     const auto work = WorkFolder(target);
     std::error_code ignored;
